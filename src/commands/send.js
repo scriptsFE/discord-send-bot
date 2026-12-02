@@ -1,7 +1,19 @@
-const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require("discord.js");
 
-const BAR_WIDTH = 39;
-const FRAMES = [0, 7, 13, 20, 26, 33, 39];
+const BAR_WIDTH = 9;
+const FRAME_DELAY = 1500; // ms between updates
+
+const MAX_USES = 4;
+const LOCK_MS = 4 * 60 * 1000;
+const RESET_MS = 10 * 60 * 1000; // use count resets after 10 min of no use
+
+const usage = new Map(); // userId -> { count, lastUse, lockedUntil }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function makeBar(filled) {
+  return `[ ${"▓".repeat(filled)}${"▒".repeat(BAR_WIDTH - filled)} ]`;
+}
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -27,31 +39,58 @@ module.exports = {
   async execute(interaction) {
     const outputNumber = interaction.options.getInteger("number", true);
     const discordId = interaction.options.getString("discord_id", true);
+
     if (!/^\d{17,20}$/.test(discordId)) {
       return interaction.reply({
-        content: "target user discord id (enable dev options to copy their id",
-        ephemeral: true,
+        content: "Invalid ID. Enable developer mode to copy a user's ID.",
+        flags: MessageFlags.Ephemeral,
       });
     }
 
+    // rate limit
+    const now = Date.now();
+    const entry = usage.get(interaction.user.id) ?? { count: 0, lastUse: 0, lockedUntil: 0 };
+
+    if (entry.lockedUntil > now) {
+      const unlock = Math.floor(entry.lockedUntil / 1000);
+      return interaction.reply({
+        content: `You're rate limited. Try again <t:${unlock}:R>.`,
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+
+    if (now - entry.lastUse > RESET_MS) entry.count = 0;
+
+    entry.count += 1;
+    entry.lastUse = now;
+    if (entry.count >= MAX_USES) {
+      entry.lockedUntil = now + LOCK_MS;
+      entry.count = 0;
+    }
+    usage.set(interaction.user.id, entry);
+
     await interaction.deferReply();
 
-    for (const filled of FRAMES) {
-      const bar = "▓".repeat(filled) + "▒".repeat(BAR_WIDTH - filled);
+    for (let filled = 1; filled <= BAR_WIDTH; filled++) {
+      const done = filled === BAR_WIDTH;
+
       const embed = new EmbedBuilder()
-        .setColor(0xed4245)
-        .setDescription("Friend Request will be sent")
+        .setColor(done ? 0x57f287 : 0xed4245)
+        .setTitle(done ? "Friend request sent" : "Sending friend request")
         .addFields(
-          { name: "total number", value: String(outputNumber), inline: true },
-          { name: "Discord ID", value: discordId, inline: true },
-          { name: "finisher", value: bar, inline: false }
-        );
+          { name: "Amount", value: `**${outputNumber}**`, inline: true },
+          { name: "Target", value: `\`${discordId}\``, inline: true },
+          { name: "Progress 🏁", value: makeBar(filled), inline: false }
+        )
+        .setFooter({
+          text: `Requested by ${interaction.user.username}`,
+          iconURL: interaction.user.displayAvatarURL(),
+        })
+        .setTimestamp();
 
       await interaction.editReply({ embeds: [embed] });
 
-      if (filled < BAR_WIDTH) {
-        await new Promise((resolve) => setTimeout(resolve, 1100));
-      }
+      if (!done) await sleep(FRAME_DELAY);
     }
   },
 };
