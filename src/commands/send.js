@@ -6,7 +6,15 @@ const FRAMES = [0, 7, 13, 20, 26, 33, 39];
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("send")
-    .setDescription("Show a random number and friend request message")
+    .setDescription("Show the entered number and friend request message")
+    .addIntegerOption((option) =>
+      option
+        .setName("number")
+        .setDescription("Enter a number from 1 to 39")
+        .setMinValue(1)
+        .setMaxValue(39)
+        .setRequired(true)
+    )
     .addStringOption((option) =>
       option
         .setName("discord_id")
@@ -17,6 +25,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
+    const outputNumber = interaction.options.getInteger("number", true);
     const discordId = interaction.options.getString("discord_id", true);
     if (!/^\d{17,20}$/.test(discordId)) {
       return interaction.reply({
@@ -25,7 +34,6 @@ module.exports = {
       });
     }
 
-    const outputNumber = Math.floor(Math.random() * 39) + 1;
     await interaction.deferReply();
 
     for (const filled of FRAMES) {
