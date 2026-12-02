@@ -1,12 +1,14 @@
 # Discord Send Bot
 
 A minimal Discord.js v14 bot with a `/send` command. The command displays
-"Friend Request will be sent!", a random number from 1–39, the supplied Discord
-ID, and a 39-character animated ASCII loading bar inside a red-accent Discord
-embed. It only displays the message; it does not send an actual friend request.
+"Friend Request will be sent!", the entered number from 1–39, the supplied
+Discord ID, and a 39-character animated ASCII loading bar inside a red-accent
+Discord embed. It only displays the message; it does not send an actual friend
+request.
 
-Use `/send discord_id:<numeric Discord ID>` to run the command. The ID must be
-17–20 digits. After changing slash command options, run `npm run deploy` again.
+When you run `/send`, fill in both the `number` field (1–39) and the
+`discord_id` field (17–20 digits). After changing slash command options, run
+`npm run deploy` again.
 
 ## Setup
 
