@@ -29,7 +29,7 @@ module.exports = {
     const discordId = interaction.options.getString("discord_id", true);
     if (!/^\d{17,20}$/.test(discordId)) {
       return interaction.reply({
-        content: "Paste a numeric Discord ID that is 17–20 digits long.",
+        content: "target user discord id (enable dev options to copy their id",
         ephemeral: true,
       });
     }
@@ -40,11 +40,11 @@ module.exports = {
       const bar = "▓".repeat(filled) + "▒".repeat(BAR_WIDTH - filled);
       const embed = new EmbedBuilder()
         .setColor(0xed4245)
-        .setDescription("Friend Request will be sent!")
+        .setDescription("Friend Request will be sent")
         .addFields(
-          { name: "Output number", value: String(outputNumber), inline: true },
+          { name: "total number", value: String(outputNumber), inline: true },
           { name: "Discord ID", value: discordId, inline: true },
-          { name: "Loading", value: bar, inline: false }
+          { name: "finisher", value: bar, inline: false }
         );
 
       await interaction.editReply({ embeds: [embed] });
