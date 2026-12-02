@@ -47,7 +47,7 @@ module.exports = {
       });
     }
 
-    // rate limit
+    // rate limit: check lock
     const now = Date.now();
     const entry = usage.get(interaction.user.id) ?? { count: 0, lastUse: 0, lockedUntil: 0 };
 
@@ -59,6 +59,18 @@ module.exports = {
       });
     }
 
+    // look up the target profile (a bad ID doesn't use up one of your 4 uses)
+    let target;
+    try {
+      target = await interaction.client.users.fetch(discordId);
+    } catch {
+      return interaction.reply({
+        content: "I couldn't find a user with that ID.",
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+
+    // rate limit: count this use
     if (now - entry.lastUse > RESET_MS) entry.count = 0;
 
     entry.count += 1;
@@ -71,22 +83,28 @@ module.exports = {
 
     await interaction.deferReply();
 
+    const avatar = target.displayAvatarURL({ size: 256 });
+
     for (let filled = 1; filled <= BAR_WIDTH; filled++) {
       const done = filled === BAR_WIDTH;
 
       const embed = new EmbedBuilder()
-        .setColor(done ? 0x57f287 : 0xed4245)
+        .setColor(0xed4245)
+        .setAuthor({
+          name: target.globalName ?? target.username,
+          iconURL: avatar,
+        })
+        .setThumbnail(avatar)
         .setTitle(done ? "Friend request sent" : "Sending friend request")
         .addFields(
           { name: "Amount", value: `**${outputNumber}**`, inline: true },
           { name: "Target", value: `\`${discordId}\``, inline: true },
-          { name: "Progress 🏁", value: makeBar(filled), inline: false }
+          { name: "Progress", value: makeBar(filled), inline: false }
         )
         .setFooter({
           text: `Requested by ${interaction.user.username}`,
           iconURL: interaction.user.displayAvatarURL(),
-        })
-        .setTimestamp();
+        });
 
       await interaction.editReply({ embeds: [embed] });
 
