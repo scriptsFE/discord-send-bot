@@ -37,7 +37,7 @@ module.exports = {
     await interaction.deferReply();
 
     for (const filled of FRAMES) {
-      const bar = "#".repeat(filled) + "-".repeat(BAR_WIDTH - filled);
+      const bar = "▓".repeat(filled) + "▒".repeat(BAR_WIDTH - filled);
       const embed = new EmbedBuilder()
         .setColor(0xed4245)
         .setDescription("Friend Request will be sent!")
